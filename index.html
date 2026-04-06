@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>Letter Learner</title>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@700;900&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg1: #ff9a9e;
+      --bg2: #fad0c4;
+      --card: rgba(255,255,255,0.88);
+      --shadow: 0 12px 48px rgba(0,0,0,0.18);
+      --dot-done: #fff;
+      --dot-empty: rgba(255,255,255,0.35);
+    }
+
+    html, body {
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Fredoka One', cursive;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 100dvh;
+      padding: env(safe-area-inset-top, 12px) 16px env(safe-area-inset-bottom, 16px);
+      background: linear-gradient(135deg, var(--bg1), var(--bg2));
+      transition: background 0.6s ease;
+    }
+
+    /* ── Progress dots ── */
+    #progress {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 6px;
+      padding: 10px 0 4px;
+      width: 100%;
+      max-width: 480px;
+    }
+
+    .dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--dot-empty);
+      border: 2px solid rgba(255,255,255,0.55);
+      transition: background 0.3s, transform 0.2s;
+      cursor: default;
+    }
+
+    .dot.visited {
+      background: var(--dot-done);
+      transform: scale(1.15);
+      border-color: rgba(0,0,0,0.12);
+    }
+
+    #reset-btn {
+      display: block;
+      text-align: center;
+      font-family: 'Nunito', sans-serif;
+      font-size: 11px;
+      color: rgba(255,255,255,0.75);
+      cursor: pointer;
+      letter-spacing: 0.03em;
+      text-decoration: underline;
+      padding: 2px 0;
+      background: none;
+      border: none;
+    }
+
+    /* ── Card ── */
+    #card {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      max-width: 420px;
+      background: var(--card);
+      border-radius: 32px;
+      box-shadow: var(--shadow);
+      padding: 24px 20px;
+      cursor: pointer;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      transition: transform 0.1s, box-shadow 0.1s;
+      backdrop-filter: blur(10px);
+      margin: 8px 0;
+      position: relative;
+      overflow: hidden;
+    }
+
+    #card:active {
+      transform: scale(0.97);
+      box-shadow: 0 6px 24px rgba(0,0,0,0.14);
+    }
+
+    /* Ripple on tap */
+    #card::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      background: rgba(255,255,255,0.4);
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+    #card.speaking::after { opacity: 1; }
+
+    .letter-row {
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+      line-height: 1;
+    }
+
+    #letter-upper {
+      font-size: clamp(72px, 22vw, 130px);
+      color: #333;
+      line-height: 1;
+      transition: color 0.4s;
+    }
+
+    #letter-lower {
+      font-size: clamp(48px, 14vw, 85px);
+      color: #777;
+      line-height: 1;
+    }
+
+    #emoji {
+      font-size: clamp(80px, 26vw, 150px);
+      line-height: 1.1;
+      margin: 10px 0 8px;
+      transition: transform 0.25s cubic-bezier(.34,1.56,.64,1);
+      display: block;
+      text-align: center;
+    }
+
+    #emoji.bounce {
+      transform: scale(1.18) rotate(-4deg);
+    }
+
+    #word {
+      font-size: clamp(28px, 9vw, 52px);
+      color: #222;
+      letter-spacing: 0.02em;
+      transition: color 0.4s;
+    }
+
+    #hint {
+      margin-top: 10px;
+      font-family: 'Nunito', sans-serif;
+      font-size: 13px;
+      color: #aaa;
+      letter-spacing: 0.04em;
+    }
+
+    /* ── Nav bar ── */
+    #nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      max-width: 420px;
+      padding: 8px 0 4px;
+      gap: 10px;
+    }
+
+    .nav-btn {
+      flex: 1;
+      height: 56px;
+      border: none;
+      border-radius: 18px;
+      font-family: 'Fredoka One', cursive;
+      font-size: 22px;
+      cursor: pointer;
+      background: rgba(255,255,255,0.55);
+      color: #333;
+      backdrop-filter: blur(6px);
+      -webkit-tap-highlight-color: transparent;
+      transition: transform 0.1s, background 0.2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .nav-btn:active { transform: scale(0.93); }
+
+    #shuffle-btn {
+      flex: 0 0 56px;
+      width: 56px;
+      font-size: 24px;
+    }
+
+    #shuffle-btn.active {
+      background: rgba(255,255,255,0.85);
+      box-shadow: 0 0 0 3px rgba(100,100,255,0.35);
+    }
+
+    /* slide-in animation */
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateX(var(--slide-dir, 60px)) scale(0.94); }
+      to   { opacity: 1; transform: translateX(0) scale(1); }
+    }
+
+    #card.animate-in {
+      animation: slideIn 0.28s cubic-bezier(.22,1,.36,1) forwards;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="progress-wrap">
+    <div id="progress"></div>
+    <button id="reset-btn">reset progress</button>
+  </div>
+
+  <div id="card" role="button" aria-label="Tap to hear the letter and word">
+    <div class="letter-row">
+      <span id="letter-upper">A</span>
+      <span id="letter-lower">a</span>
+    </div>
+    <span id="emoji">🍎</span>
+    <div id="word">Apple</div>
+    <div id="hint">🔊 Tap to hear it!</div>
+  </div>
+
+  <nav id="nav">
+    <button class="nav-btn" id="prev-btn" aria-label="Previous letter">← Prev</button>
+    <button class="nav-btn" id="shuffle-btn" aria-label="Toggle shuffle" title="Shuffle">🔀</button>
+    <button class="nav-btn" id="next-btn" aria-label="Next letter">Next →</button>
+  </nav>
+
+  <script>
+    const LETTERS = [
+      { letter: 'A', word: 'Apple',    emoji: '🍎' },
+      { letter: 'B', word: 'Bear',     emoji: '🐻' },
+      { letter: 'C', word: 'Cat',      emoji: '🐱' },
+      { letter: 'D', word: 'Dog',      emoji: '🐶' },
+      { letter: 'E', word: 'Elephant', emoji: '🐘' },
+      { letter: 'F', word: 'Fish',     emoji: '🐟' },
+      { letter: 'G', word: 'Grapes',   emoji: '🍇' },
+      { letter: 'H', word: 'Horse',    emoji: '🐴' },
+      { letter: 'I', word: 'Ice Cream',emoji: '🍦' },
+      { letter: 'J', word: 'Jellyfish',emoji: '🪼' },
+      { letter: 'K', word: 'Kite',     emoji: '🪁' },
+      { letter: 'L', word: 'Lion',     emoji: '🦁' },
+      { letter: 'M', word: 'Monkey',   emoji: '🐒' },
+      { letter: 'N', word: 'Nest',     emoji: '🪺' },
+      { letter: 'O', word: 'Owl',      emoji: '🦉' },
+      { letter: 'P', word: 'Penguin',  emoji: '🐧' },
+      { letter: 'Q', word: 'Queen',    emoji: '👸' },
+      { letter: 'R', word: 'Rabbit',   emoji: '🐰' },
+      { letter: 'S', word: 'Sun',      emoji: '☀️' },
+      { letter: 'T', word: 'Tiger',    emoji: '🐯' },
+      { letter: 'U', word: 'Umbrella', emoji: '☂️' },
+      { letter: 'V', word: 'Volcano',  emoji: '🌋' },
+      { letter: 'W', word: 'Whale',    emoji: '🐳' },
+      { letter: 'X', word: 'X-ray',    emoji: '🩻' },
+      { letter: 'Y', word: 'Yak',      emoji: '🐃' },
+      { letter: 'Z', word: 'Zebra',    emoji: '🦓' },
+    ];
+
+    // Background gradients per letter (hue shifts around the wheel)
+    const GRADIENTS = LETTERS.map((_, i) => {
+      const h1 = (i * (360 / 26) + 0)  % 360;
+      const h2 = (i * (360 / 26) + 30) % 360;
+      return [`hsl(${h1},90%,72%)`, `hsl(${h2},85%,80%)`];
+    });
+
+    // ── State ──
+    let currentIdx = 0;
+    let shuffleOn = false;
+    let visited = new Set();
+    let shuffleOrder = shuffle([...Array(26).keys()]);
+
+    // Restore from localStorage
+    try {
+      const saved = JSON.parse(localStorage.getItem('ll_state') || '{}');
+      if (typeof saved.idx === 'number') currentIdx = saved.idx;
+      if (typeof saved.shuffle === 'boolean') shuffleOn = saved.shuffle;
+      if (Array.isArray(saved.visited)) visited = new Set(saved.visited);
+      if (Array.isArray(saved.order) && saved.order.length === 26) shuffleOrder = saved.order;
+    } catch (_) {}
+
+    // ── Elements ──
+    const card       = document.getElementById('card');
+    const elUpper    = document.getElementById('letter-upper');
+    const elLower    = document.getElementById('letter-lower');
+    const elEmoji    = document.getElementById('emoji');
+    const elWord     = document.getElementById('word');
+    const elProgress = document.getElementById('progress');
+    const shuffleBtn = document.getElementById('shuffle-btn');
+
+    // ── Build dots ──
+    function buildDots() {
+      elProgress.innerHTML = '';
+      LETTERS.forEach((l, i) => {
+        const d = document.createElement('div');
+        d.className = 'dot' + (visited.has(i) ? ' visited' : '');
+        d.title = l.letter;
+        elProgress.appendChild(d);
+      });
+    }
+
+    function updateDots() {
+      const dots = elProgress.querySelectorAll('.dot');
+      dots.forEach((d, i) => {
+        d.classList.toggle('visited', visited.has(i));
+      });
+    }
+
+    // ── Show a letter ──
+    function show(idx, direction = 1) {
+      currentIdx = idx;
+      visited.add(idx);
+      persist();
+      updateDots();
+
+      const data = LETTERS[idx];
+      const [bg1, bg2] = GRADIENTS[idx];
+
+      // Animate card
+      card.style.setProperty('--slide-dir', direction > 0 ? '60px' : '-60px');
+      card.classList.remove('animate-in');
+      void card.offsetWidth; // reflow
+      card.classList.add('animate-in');
+
+      elUpper.textContent = data.letter.toUpperCase();
+      elLower.textContent = data.letter.toLowerCase();
+      elEmoji.textContent = data.emoji;
+      elWord.textContent  = data.word;
+
+      document.body.style.setProperty('--bg1', bg1);
+      document.body.style.setProperty('--bg2', bg2);
+
+      speak(data.letter, data.word);
+    }
+
+    // ── Speech ──
+    function speak(letter, word) {
+      if (!window.speechSynthesis) return;
+      speechSynthesis.cancel();
+
+      card.classList.add('speaking');
+      setTimeout(() => card.classList.remove('speaking'), 600);
+
+      // Bounce emoji
+      elEmoji.classList.remove('bounce');
+      void elEmoji.offsetWidth;
+      elEmoji.classList.add('bounce');
+      setTimeout(() => elEmoji.classList.remove('bounce'), 350);
+
+      const u1 = new SpeechSynthesisUtterance(letter);
+      u1.rate = 0.8;
+      u1.pitch = 1.1;
+
+      const u2 = new SpeechSynthesisUtterance(word);
+      u2.rate = 0.85;
+      u2.pitch = 1.05;
+
+      speechSynthesis.speak(u1);
+      speechSynthesis.speak(u2);
+    }
+
+    // ── Navigation ──
+    function next() {
+      let nextIdx;
+      if (shuffleOn) {
+        const pos = shuffleOrder.indexOf(currentIdx);
+        const nextPos = (pos + 1) % 26;
+        // If we've looped back to start, reshuffle
+        if (nextPos === 0) shuffleOrder = shuffle([...Array(26).keys()]);
+        nextIdx = shuffleOrder[nextPos === 0 ? 0 : nextPos];
+      } else {
+        nextIdx = (currentIdx + 1) % 26;
+      }
+      show(nextIdx, 1);
+    }
+
+    function prev() {
+      let prevIdx;
+      if (shuffleOn) {
+        const pos = shuffleOrder.indexOf(currentIdx);
+        prevIdx = shuffleOrder[(pos - 1 + 26) % 26];
+      } else {
+        prevIdx = (currentIdx - 1 + 26) % 26;
+      }
+      show(prevIdx, -1);
+    }
+
+    function toggleShuffle() {
+      shuffleOn = !shuffleOn;
+      if (shuffleOn) shuffleOrder = shuffle([...Array(26).keys()]);
+      shuffleBtn.classList.toggle('active', shuffleOn);
+      shuffleBtn.setAttribute('aria-pressed', shuffleOn);
+      persist();
+    }
+
+    // ── Persist ──
+    function persist() {
+      localStorage.setItem('ll_state', JSON.stringify({
+        idx: currentIdx,
+        shuffle: shuffleOn,
+        visited: [...visited],
+        order: shuffleOrder,
+      }));
+    }
+
+    // ── Utilities ──
+    function shuffle(arr) {
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+
+    // ── Event listeners ──
+    card.addEventListener('click', () => speak(LETTERS[currentIdx].letter, LETTERS[currentIdx].word));
+    document.getElementById('next-btn').addEventListener('click', next);
+    document.getElementById('prev-btn').addEventListener('click', prev);
+    shuffleBtn.addEventListener('click', toggleShuffle);
+
+    document.getElementById('reset-btn').addEventListener('click', () => {
+      visited.clear();
+      updateDots();
+      persist();
+    });
+
+    // Keyboard
+    document.addEventListener('keydown', e => {
+      if (e.key === 'ArrowRight') next();
+      else if (e.key === 'ArrowLeft') prev();
+      else if (e.key === ' ') speak(LETTERS[currentIdx].letter, LETTERS[currentIdx].word);
+    });
+
+    // Swipe
+    let touchStartX = 0;
+    card.addEventListener('touchstart', e => { touchStartX = e.changedTouches[0].clientX; }, { passive: true });
+    card.addEventListener('touchend', e => {
+      const dx = e.changedTouches[0].clientX - touchStartX;
+      if (Math.abs(dx) > 50) dx < 0 ? next() : prev();
+    }, { passive: true });
+
+    // ── Init ──
+    buildDots();
+    shuffleBtn.classList.toggle('active', shuffleOn);
+    shuffleBtn.setAttribute('aria-pressed', shuffleOn);
+
+    // Show current letter without auto-speaking on load (wait for user interaction first)
+    const data = LETTERS[currentIdx];
+    const [bg1, bg2] = GRADIENTS[currentIdx];
+    elUpper.textContent = data.letter.toUpperCase();
+    elLower.textContent = data.letter.toLowerCase();
+    elEmoji.textContent = data.emoji;
+    elWord.textContent  = data.word;
+    document.body.style.setProperty('--bg1', bg1);
+    document.body.style.setProperty('--bg2', bg2);
+    visited.add(currentIdx);
+    updateDots();
+  </script>
+</body>
+</html>
